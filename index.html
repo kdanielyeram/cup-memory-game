@@ -45,12 +45,13 @@ summary .sum{font-weight:400;color:var(--mute);font-size:15px}
 .ci button{min-height:36px;width:36px;padding:0}
 .stat{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:15px}
 .stat .warn{color:var(--red);font-weight:700}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:14px;padding:0 max(3vw,14px) 18px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px;padding:0 max(3vw,14px) 12px}
 .team{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
 .top{display:flex;align-items:center;gap:12px}
 .top h2{margin:0;font-size:24px;margin-right:auto}
 .score{font-size:clamp(44px,6vw,72px);line-height:1}
-.board{position:relative;background:var(--mat);border-radius:14px;padding:clamp(14px,3vw,28px) 10px;min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.board{position:relative;background:var(--mat);border-radius:14px;flex:1 1 auto;min-height:150px;overflow:hidden}
+.stage{position:absolute;left:0;top:50%;width:100%;padding:0 12px;display:flex;justify-content:center;transform-origin:50% 50%}
 .lname{position:absolute;left:12px;top:8px;color:#fff;opacity:.75;font-size:14px;font-weight:700}
 .grid{display:grid;gap:clamp(4px,1vw,12px);width:100%;max-width:680px}
 .rows{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;max-width:520px}
@@ -68,11 +69,18 @@ svg.cup{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 4px rgba(0
 .count{position:absolute;right:14px;top:6px;color:#fff;font-size:clamp(40px,6vw,64px);text-shadow:0 3px 0 rgba(0,0,0,.35)}
 .msg{text-align:center;font-weight:700;font-size:18px;min-height:27px}
 .msg.good{color:#1d8a4e}.msg.bad{color:var(--red)}
-.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .acts button{min-height:56px;font-size:18px}
 .acts .wide{grid-column:1/-1}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
-main.many{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+main.fit{grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),var(--rowh))}
+.team{min-height:0}
+.compact.team{padding:10px;gap:7px;border-radius:14px}
+.compact .top h2{font-size:19px}.compact .score{font-size:40px}
+.compact button{min-height:40px;padding:6px 10px;font-size:15px}.compact .mini{min-height:34px}
+.compact .msg{font-size:15px;min-height:22px}.compact .meta{font-size:12px}
+.compact .count{font-size:44px}.compact .chip .score{font-size:32px}.compact .chip b{font-size:15px}
+.tiny .meta{display:none}.tiny .board{min-height:80px}.tiny .msg{font-size:14px;min-height:20px}.tiny .top h2{font-size:17px}.tiny .score{font-size:32px}
 .tset{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tset>span:first-child{font-size:14px;color:var(--mute);margin-right:4px}
 .ti{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px}
@@ -85,7 +93,7 @@ main.many{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
 .chip b{margin-right:auto;font-size:18px}
 .chip .score{font-size:clamp(34px,4vw,48px)}
 .team{border-top-width:6px}
-footer{padding:0 max(3vw,14px) 20px;color:var(--mute);font-size:14px}
+footer{padding:0 max(3vw,14px) 10px;color:var(--mute);font-size:14px}
 kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;700&display=swap">
@@ -101,6 +109,7 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
   <summary>팀·컵·배치 설정 <span class="sum" id="sum"></span></summary>
   <div class="set">
     <div class="tset" id="teams"></div>
+    <div class="opt" id="optCols"><span>한 줄에 팀</span></div>
     <div class="opt" id="optLay"><span>배치</span></div>
     <div class="colors" id="colors"></div>
     <div class="stat" id="stat"></div>
@@ -115,7 +124,7 @@ const HEX=Object.fromEntries(PAL.map(p=>[p[0],p[2]])),NAME=Object.fromEntries(PA
 const LAYS=[['row','일렬'],['two','두 줄'],['pyr','피라미드'],['circ','원형'],['zig','지그재그'],['tower','탑 쌓기']];
 const LNAME=Object.fromEntries(LAYS);
 const MAXN=12;
-const S={time:5,lay:'row',mode:'each',counts:{Y:2,B:2,R:2},teams:[{id:1,name:'1팀'},{id:2,name:'2팀'}]};
+const S={time:5,lay:'row',mode:'each',counts:{Y:2,B:2,R:2},teams:[{id:1,name:'1팀'},{id:2,name:'2팀'}],cols:'auto'};
 const MAXT=8,KEYS=['qw','op','as','kl','zx','nm','er','ui'],TCOL=['#f6c21c','#1f6fe0','#e3342f','#22a35a','#f47c1c','#8b4fd6','#f06aa8','#38b6e8'];
 const SC={};const tcol=t=>TCOL[S.teams.indexOf(t)%TCOL.length];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -152,13 +161,13 @@ return `<div class="rows" style="max-width:${Math.min(560,base*120)}px">${lv.rev
 if(lay==='circ'){const w=Math.min(24,180/n);return `<div class="circ">${p.map((c,i)=>{const a=-Math.PI/2+i*2*Math.PI/n;return C(i,`width:${w}%;left:${50+38*Math.cos(a)}%;top:${50+38*Math.sin(a)}%`)}).join('')}</div>`}
 if(lay==='zig')return `<div class="zig" style="max-width:${Math.min(680,n*110)}px">${p.map((c,i)=>C(i,'flex:1')).join('')}</div>`;
 return `<div class="tower" style="width:${Math.max(64,120-n*5)}px">${p.map((c,i)=>C(i)).join('')}</div>`}
-const opts=[['optTime','time',[[3,'3초'],[5,'5초'],[7,'7초'],[10,'10초'],[15,'15초']]],['optMode','mode',[['each','팀별 문제'],['duel','같은 문제 대결']]],['optLay','lay',[...LAYS,['rand','매번 랜덤']]]];
-function drawOpts(){for(const[id,k,list]of opts){const box=document.getElementById(id);box.querySelectorAll('button').forEach(b=>b.remove());for(const[v,t]of list){const b=document.createElement('button');b.className='mini'+(S[k]===v?' on':'');b.textContent=t;b.onclick=()=>{S[k]=v;save();drawOpts();if(k==='time')return;if(k==='lay')drawSet();build()};box.append(b)}}}
+const opts=[['optTime','time',[[3,'3초'],[5,'5초'],[7,'7초'],[10,'10초'],[15,'15초']]],['optMode','mode',[['each','팀별 문제'],['duel','같은 문제 대결']]],['optLay','lay',[...LAYS,['rand','매번 랜덤']]],['optCols','cols',[['auto','자동'],[1,'1'],[2,'2'],[3,'3'],[4,'4']]]];
+function drawOpts(){for(const[id,k,list]of opts){const box=document.getElementById(id);box.querySelectorAll('button').forEach(b=>b.remove());for(const[v,t]of list){const b=document.createElement('button');b.className='mini'+(S[k]===v?' on':'');b.textContent=t;b.onclick=()=>{S[k]=v;save();drawOpts();if(k==='time')return;if(k==='cols'){fitMain();return}if(k==='lay')drawSet();build()};box.append(b)}}}
 function drawTeams(){const box=document.getElementById('teams');
 box.innerHTML=`<span>팀 ${S.teams.length}개</span>`+S.teams.map((t,i)=>`<div class="ti"><span class="dot" style="background:${tcol(t)}"></span><input value="${t.name.replace(/"/g,'&quot;')}" maxlength="10" data-tid="${t.id}" aria-label="${i+1}번째 팀 이름"><button data-tdel="${t.id}" aria-label="${t.name} 빼기" ${S.teams.length<=1?'disabled':''}>×</button></div>`).join('')+`<button class="mini" id="tadd" ${S.teams.length>=MAXT?'disabled':''}>+ 팀 추가</button><button class="mini" id="tzero">점수 모두 0으로</button>`;
 box.querySelectorAll('input[data-tid]').forEach(inp=>inp.oninput=()=>{const t=S.teams.find(x=>x.id==inp.dataset.tid);t.name=inp.value.trim()||(S.teams.indexOf(t)+1)+'팀';save();boards.forEach(b=>render(b));sumText();keysText()});
 box.querySelectorAll('[data-tdel]').forEach(btn=>btn.onclick=()=>{if(S.teams.length<=1)return;const id=+btn.dataset.tdel;S.teams=S.teams.filter(t=>t.id!==id);delete SC[id];save();drawTeams();sumText();build()});
-document.getElementById('tadd').onclick=()=>{if(S.teams.length>=MAXT)return;const id=Math.max(0,...S.teams.map(t=>t.id))+1;let n=S.teams.length+1;while(S.teams.some(t=>t.name===n+'팀'))n++;S.teams.push({id,name:n+'팀'});save();drawTeams();sumText();build()};
+document.getElementById('tadd').onclick=()=>{if(S.teams.length>=MAXT)return;const id=Math.max(0,...S.teams.map(t=>t.id))+1;let n=1;while(S.teams.some(t=>t.name===n+'팀'))n++;S.teams.push({id,name:n+'팀'});save();drawTeams();sumText();build()};
 document.getElementById('tzero').onclick=()=>{for(const k in SC)SC[k]=0;boards.forEach(b=>render(b))}}
 function sumText(){document.getElementById('sum').textContent=S.teams.length+'팀 · '+PAL.filter(([k])=>S.counts[k]).map(([k,nm])=>nm+' '+S.counts[k]).join(' · ')+' · '+(S.lay==='rand'?'배치 매번 랜덤':LNAME[S.lay])}
 function keysText(){const list=S.mode==='each'?S.teams.map((t,i)=>[t.name,KEYS[i]]):[['같은 문제',KEYS[0]]];document.getElementById('keys').innerHTML='단축키: '+list.map(([n,k])=>`${n} <kbd>${k[0].toUpperCase()}</kbd> 시작 <kbd>${k[1].toUpperCase()}</kbd> 정답`).join(' · ')}
@@ -172,8 +181,8 @@ let boards=[];
 function makeBoard(t,keys){return{t,keys,round:0,miss:0,prob:null,state:'idle',left:0,timer:null,won:new Set(),msg:'시작을 누르면 컵 순서가 나와요',cls:''}}
 function build(){boards.forEach(b=>clearInterval(b.timer));
 if(S.mode==='each'){boards=S.teams.map((t,i)=>makeBoard(t,KEYS[i]))}else{boards=[makeBoard(null,KEYS[0])];boards.duel=true}
-const m=document.getElementById('main');m.classList.toggle('many',boards.length>=3);
-m.innerHTML=boards.map((b,i)=>`<section class="team" id="t${i}" style="border-top-color:${b.t?tcol(b.t):'var(--line)'}"></section>`).join('');boards.forEach(b=>render(b));keysText()}
+const m=document.getElementById('main');
+m.innerHTML=boards.map((b,i)=>`<section class="team" id="t${i}" style="border-top-color:${b.t?tcol(b.t):'var(--line)'}"></section>`).join('');fitMain();keysText()}
 function start(b){if(!valid()){b.msg='컵 설정을 먼저 맞춰 주세요';b.cls='bad';render(b);return}
 clearInterval(b.timer);b.won=new Set();b.prob=nextProblem();b.state='show';b.left=S.time;b.round++;b.msg=b.prob.reset?'모든 경우를 다 써서 기록을 처음부터 다시 셌어요':'잘 보고 외워요!';b.cls='';render(b,true);drawSet();
 b.timer=setInterval(()=>{b.left--;if(b.left<=0){clearInterval(b.timer);b.state='hide';b.msg='컵을 똑같이 놓아요. 다 놓으면 정답 확인'}render(b)},1000)}
@@ -189,8 +198,23 @@ const head=boards.duel?`<div class="duelhead">${S.teams.map(t=>`<div class="chip
 :`<div class="top"><span class="dot" style="background:${tcol(b.t)}"></span><h2>${esc(b.t.name)}</h2><button class="mini" data-a="minus:${b.t.id}" aria-label="${esc(b.t.name)} 점수 1 빼기">−1</button><span class="big score" aria-live="polite">${SC[b.t.id]||0}</span></div>`;
 const acts=b.state==='check'?(boards.duel?S.teams.map(t=>`<button class="ok" data-a="win:${t.id}" ${b.won.has(t.id)?'disabled':''}>${esc(t.name)} 성공${b.won.has(t.id)?' ✓':''}</button>`).join('')+(b.won.size?`<button class="go" data-a="next">다음으로</button>`:`<button class="no" data-a="fail">모두 실패 · 새 문제</button>`):`<button class="ok" data-a="ok">성공</button><button class="no" data-a="fail">실패 · 새 문제</button>`)
 :`<button class="go" data-a="start" ${b.state==='show'||b.state==='wait'?'disabled':''}>${b.round?'다음 문제':'시작'}</button><button data-a="reveal" ${b.state!=='hide'?'disabled':''}>정답 확인</button>`;
-el.innerHTML=`${head}<div class="board${flip?' flip':''}"><span class="lname">${LNAME[pr.lay]}</span>${layout(pr.lay,pr.p,hid)}${b.state==='show'?`<div class="count big">${b.left}</div>`:''}</div><div class="msg ${b.cls}" aria-live="polite">${b.msg}</div><div class="acts">${acts}</div><div class="meta"><span>${b.round}번째 문제 · 실패 ${b.miss}번</span><span>남은 새 문제 ${valid()?left().toLocaleString():'-'}</span></div>`;
-el.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>act(b,x.dataset.a))}
+el.innerHTML=`${head}<div class="board${flip?' flip':''}"><span class="lname">${LNAME[pr.lay]}</span><div class="stage">${layout(pr.lay,pr.p,hid)}</div>${b.state==='show'?`<div class="count big">${b.left}</div>`:''}</div><div class="msg ${b.cls}" aria-live="polite">${b.msg}</div><div class="acts">${acts}</div><div class="meta"><span>${b.round}번째 문제 · 실패 ${b.miss}번</span><span>남은 새 문제 ${valid()?left().toLocaleString():'-'}</span></div>`;
+el.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>act(b,x.dataset.a));fitStage(el)}
+function fitStage(el){const bd=el.querySelector('.board'),st=el.querySelector('.stage');if(!bd||!st)return;
+st.style.transform='translateY(-50%)';const inner=st.firstElementChild;const aw0=bd.clientWidth,h=st.offsetHeight,w=inner?inner.offsetWidth+24:aw0;
+const ah=bd.clientHeight-34,aw=bd.clientWidth;const sc=Math.max(.2,Math.min(ah/h,aw/w,1.8));st.style.transform=`translateY(-50%) scale(${sc})`}
+function pickGrid(n,W,H,gap){if(S.cols!=='auto'){const c=Math.min(+S.cols,n);return[c,Math.ceil(n/c)]}
+let best=[1,n],bs=-1;for(let c=1;c<=n;c++){const r=Math.ceil(n/c),w=(W-gap*(c-1))/c,h=(H-gap*(r-1))/r;const sc=Math.min(w,h*1.25)-(c*r-n)*2;if(sc>bs){bs=sc;best=[c,r]}}return best}
+function fitMain(){const m=document.getElementById('main'),n=boards.length,gap=12;
+const foot=document.querySelector('footer').offsetHeight;const top=m.getBoundingClientRect().top+scrollY;
+const W=m.clientWidth-parseFloat(getComputedStyle(m).paddingLeft)*2,H=Math.max(innerHeight-top-foot-12,0);
+const[c,r]=pickGrid(n,W,H,gap);const rowh=Math.max(240,(H-gap*(r-1))/r);
+m.classList.add('fit');m.style.setProperty('--cols',c);m.style.setProperty('--rows',r);m.style.setProperty('--rowh',rowh+'px');
+const cw=(W-gap*(c-1))/c;
+document.querySelectorAll('.team').forEach(t=>{t.classList.toggle('compact',rowh<470||cw<420);t.classList.toggle('tiny',rowh<360)});
+boards.forEach(b=>render(b))}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(fitMain,120)});
+document.getElementById('setBox').addEventListener('toggle',fitMain);document.addEventListener('fullscreenchange',()=>setTimeout(fitMain,150));
 function act(b,a){const[k,v]=a.split(':');if(k==='start')start(b);else if(k==='reveal')reveal(b);else if(k==='ok')result(b,true);else if(k==='fail')result(b,false);else if(k==='win')duelWin(b,+v);else if(k==='next')duelNext(b);else if(k==='minus'){SC[v]=Math.max(0,(SC[v]||0)-1);boards.forEach(x=>render(x))}}
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();boards.forEach(b=>{if(k===b.keys[0]&&(b.state==='idle'))start(b);if(k===b.keys[1])reveal(b)})});
 document.getElementById('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){document.getElementById('fs').textContent='전체 화면 안 됨'}};
