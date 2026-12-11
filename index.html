@@ -37,10 +37,10 @@ summary{cursor:pointer;padding:12px 16px;font-weight:700;list-style:none;display
 summary::-webkit-details-marker{display:none}
 summary .sum{font-weight:400;color:var(--mute);font-size:15px}
 .set{padding:0 16px 16px;display:grid;gap:14px}
-.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
 .ci{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:6px 8px}
 .sw{width:22px;height:22px;border-radius:6px;flex:none;border:1px solid rgba(0,0,0,.25)}
-.ci b{margin-right:auto;font-size:15px}
+.ci b{margin-right:auto;font-size:15px;white-space:nowrap}
 .ci .n{width:26px;text-align:center;font-family:"Black Han Sans",sans-serif;font-size:20px}
 .ci button{min-height:36px;width:36px;padding:0}
 .stat{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font-size:15px}
@@ -72,6 +72,19 @@ svg.cup{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 4px rgba(0
 .acts button{min-height:56px;font-size:18px}
 .acts .wide{grid-column:1/-1}
 .meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+main.many{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.tset{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tset>span:first-child{font-size:14px;color:var(--mute);margin-right:4px}
+.ti{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 10px}
+.ti input{font:inherit;font-weight:700;width:6.5em;border:0;background:transparent;color:var(--ink);padding:6px 2px}
+.ti input:focus-visible{outline:2px solid #1f6fe0;border-radius:4px}
+.ti button{min-height:36px;width:36px;padding:0}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.duelhead{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:12px;padding:4px 6px 4px 10px;flex:1 1 150px}
+.chip b{margin-right:auto;font-size:18px}
+.chip .score{font-size:clamp(34px,4vw,48px)}
+.team{border-top-width:6px}
 footer{padding:0 max(3vw,14px) 20px;color:var(--mute);font-size:14px}
 kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
 </style>
@@ -85,15 +98,16 @@ kbd{font:inherit;border:1px solid var(--line);border-radius:5px;padding:0 5px}
   <button id="fs" class="mini">전체 화면</button>
 </header>
 <details id="setBox">
-  <summary>컵·배치 설정 <span class="sum" id="sum"></span></summary>
+  <summary>팀·컵·배치 설정 <span class="sum" id="sum"></span></summary>
   <div class="set">
+    <div class="tset" id="teams"></div>
     <div class="opt" id="optLay"><span>배치</span></div>
     <div class="colors" id="colors"></div>
     <div class="stat" id="stat"></div>
   </div>
 </details>
 <main id="main"></main>
-<footer>틀리면 순서가 새로 섞여요 · 한 번 나온 문제(배치+순서)는 다시 나오지 않아요 · 단축키: 1팀 <kbd>Q</kbd> 시작 <kbd>W</kbd> 정답 · 2팀 <kbd>O</kbd> 시작 <kbd>P</kbd> 정답</footer>
+<footer>틀리면 순서가 새로 섞여요 · 한 번 나온 문제(배치+순서)는 다시 나오지 않아요 · <span id="keys"></span></footer>
 <script>
 {
 const PAL=[['Y','노랑','#f6c21c'],['B','파랑','#1f6fe0'],['R','빨강','#e3342f'],['G','초록','#22a35a'],['O','주황','#f47c1c'],['P','보라','#8b4fd6'],['K','분홍','#f06aa8'],['S','하늘','#38b6e8'],['W','하양','#f2f2f2'],['D','검정','#2b2b2b']];
@@ -101,10 +115,13 @@ const HEX=Object.fromEntries(PAL.map(p=>[p[0],p[2]])),NAME=Object.fromEntries(PA
 const LAYS=[['row','일렬'],['two','두 줄'],['pyr','피라미드'],['circ','원형'],['zig','지그재그'],['tower','탑 쌓기']];
 const LNAME=Object.fromEntries(LAYS);
 const MAXN=12;
-const S={time:5,lay:'row',mode:'each',counts:{Y:2,B:2,R:2}};
+const S={time:5,lay:'row',mode:'each',counts:{Y:2,B:2,R:2},teams:[{id:1,name:'1팀'},{id:2,name:'2팀'}]};
+const MAXT=8,KEYS=['qw','op','as','kl','zx','nm','er','ui'],TCOL=['#f6c21c','#1f6fe0','#e3342f','#22a35a','#f47c1c','#8b4fd6','#f06aa8','#38b6e8'];
+const SC={};const tcol=t=>TCOL[S.teams.indexOf(t)%TCOL.length];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 Object.assign(S,store.get('cupgame2',{}));
 const save=()=>store.set('cupgame2',S);
+if(!Array.isArray(S.teams)||!S.teams.length)S.teams=[{id:1,name:'1팀'},{id:2,name:'2팀'}];
 const total=()=>Object.values(S.counts).reduce((a,b)=>a+b,0);
 const used=()=>Object.values(S.counts).filter(v=>v>0).length;
 const bag=()=>PAL.flatMap(([k])=>Array(S.counts[k]||0).fill(k));
@@ -137,35 +154,47 @@ if(lay==='zig')return `<div class="zig" style="max-width:${Math.min(680,n*110)}p
 return `<div class="tower" style="width:${Math.max(64,120-n*5)}px">${p.map((c,i)=>C(i)).join('')}</div>`}
 const opts=[['optTime','time',[[3,'3초'],[5,'5초'],[7,'7초'],[10,'10초'],[15,'15초']]],['optMode','mode',[['each','팀별 문제'],['duel','같은 문제 대결']]],['optLay','lay',[...LAYS,['rand','매번 랜덤']]]];
 function drawOpts(){for(const[id,k,list]of opts){const box=document.getElementById(id);box.querySelectorAll('button').forEach(b=>b.remove());for(const[v,t]of list){const b=document.createElement('button');b.className='mini'+(S[k]===v?' on':'');b.textContent=t;b.onclick=()=>{S[k]=v;save();drawOpts();if(k==='time')return;if(k==='lay')drawSet();build()};box.append(b)}}}
+function drawTeams(){const box=document.getElementById('teams');
+box.innerHTML=`<span>팀 ${S.teams.length}개</span>`+S.teams.map((t,i)=>`<div class="ti"><span class="dot" style="background:${tcol(t)}"></span><input value="${t.name.replace(/"/g,'&quot;')}" maxlength="10" data-tid="${t.id}" aria-label="${i+1}번째 팀 이름"><button data-tdel="${t.id}" aria-label="${t.name} 빼기" ${S.teams.length<=1?'disabled':''}>×</button></div>`).join('')+`<button class="mini" id="tadd" ${S.teams.length>=MAXT?'disabled':''}>+ 팀 추가</button><button class="mini" id="tzero">점수 모두 0으로</button>`;
+box.querySelectorAll('input[data-tid]').forEach(inp=>inp.oninput=()=>{const t=S.teams.find(x=>x.id==inp.dataset.tid);t.name=inp.value.trim()||(S.teams.indexOf(t)+1)+'팀';save();boards.forEach(b=>render(b));sumText();keysText()});
+box.querySelectorAll('[data-tdel]').forEach(btn=>btn.onclick=()=>{if(S.teams.length<=1)return;const id=+btn.dataset.tdel;S.teams=S.teams.filter(t=>t.id!==id);delete SC[id];save();drawTeams();sumText();build()});
+document.getElementById('tadd').onclick=()=>{if(S.teams.length>=MAXT)return;const id=Math.max(0,...S.teams.map(t=>t.id))+1;let n=S.teams.length+1;while(S.teams.some(t=>t.name===n+'팀'))n++;S.teams.push({id,name:n+'팀'});save();drawTeams();sumText();build()};
+document.getElementById('tzero').onclick=()=>{for(const k in SC)SC[k]=0;boards.forEach(b=>render(b))}}
+function sumText(){document.getElementById('sum').textContent=S.teams.length+'팀 · '+PAL.filter(([k])=>S.counts[k]).map(([k,nm])=>nm+' '+S.counts[k]).join(' · ')+' · '+(S.lay==='rand'?'배치 매번 랜덤':LNAME[S.lay])}
+function keysText(){const list=S.mode==='each'?S.teams.map((t,i)=>[t.name,KEYS[i]]):[['같은 문제',KEYS[0]]];document.getElementById('keys').innerHTML='단축키: '+list.map(([n,k])=>`${n} <kbd>${k[0].toUpperCase()}</kbd> 시작 <kbd>${k[1].toUpperCase()}</kbd> 정답`).join(' · ')}
 function drawSet(){document.getElementById('colors').innerHTML=PAL.map(([k,nm,hx])=>`<div class="ci"><span class="sw" style="background:${hx}"></span><b>${nm}</b><button data-c="${k}" data-d="-1" aria-label="${nm} 하나 빼기">−</button><span class="n">${S.counts[k]||0}</span><button data-c="${k}" data-d="1" aria-label="${nm} 하나 더하기">+</button></div>`).join('');
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=b.dataset.c,d=+b.dataset.d,v=(S.counts[k]||0)+d;if(v<0||v>6||(d>0&&total()>=MAXN))return;S.counts[k]=v;save();seen=new Set(store.get(cfgKey(),[]));drawSet();build()});
 const ok=valid(),cap=ok?capacity():0;
 document.getElementById('stat').innerHTML=`<span>총 <b>${total()}</b>개 (최대 ${MAXN})</span>${ok?`<span>경우의 수 <b>${cap.toLocaleString()}</b></span><span>남은 새 문제 <b>${left().toLocaleString()}</b></span>`:`<span class="warn">2가지 색 이상, 컵 2–${MAXN}개로 맞춰 주세요</span>`}<button class="mini" id="clr">나온 문제 기록 지우기</button>`;
 document.getElementById('clr').onclick=()=>{seen=new Set();keep();drawSet();boards.forEach(b=>render(b))};
-document.getElementById('sum').textContent=PAL.filter(([k])=>S.counts[k]).map(([k,nm])=>nm+' '+S.counts[k]).join(' · ')+' · '+(S.lay==='rand'?'배치 매번 랜덤':LNAME[S.lay])}
+sumText()}
 let boards=[];
-function makeBoard(name,keys){return{name,keys,score:0,round:0,miss:0,prob:null,state:'idle',left:0,timer:null,msg:'시작을 누르면 컵 순서가 나와요',cls:''}}
+function makeBoard(t,keys){return{t,keys,round:0,miss:0,prob:null,state:'idle',left:0,timer:null,won:new Set(),msg:'시작을 누르면 컵 순서가 나와요',cls:''}}
 function build(){boards.forEach(b=>clearInterval(b.timer));
-if(S.mode==='each'){boards=[makeBoard('1팀','qw'),makeBoard('2팀','op')]}else{boards=[makeBoard('같은 문제','qw')];boards.duel=true;boards.sc=[0,0]}
-document.getElementById('main').innerHTML=boards.map((b,i)=>`<section class="team" id="t${i}"></section>`).join('');boards.forEach(b=>render(b))}
+if(S.mode==='each'){boards=S.teams.map((t,i)=>makeBoard(t,KEYS[i]))}else{boards=[makeBoard(null,KEYS[0])];boards.duel=true}
+const m=document.getElementById('main');m.classList.toggle('many',boards.length>=3);
+m.innerHTML=boards.map((b,i)=>`<section class="team" id="t${i}" style="border-top-color:${b.t?tcol(b.t):'var(--line)'}"></section>`).join('');boards.forEach(b=>render(b));keysText()}
 function start(b){if(!valid()){b.msg='컵 설정을 먼저 맞춰 주세요';b.cls='bad';render(b);return}
-clearInterval(b.timer);b.prob=nextProblem();b.state='show';b.left=S.time;b.round++;b.msg=b.prob.reset?'모든 경우를 다 써서 기록을 처음부터 다시 셌어요':'잘 보고 외워요!';b.cls='';render(b,true);drawSet();
+clearInterval(b.timer);b.won=new Set();b.prob=nextProblem();b.state='show';b.left=S.time;b.round++;b.msg=b.prob.reset?'모든 경우를 다 써서 기록을 처음부터 다시 셌어요':'잘 보고 외워요!';b.cls='';render(b,true);drawSet();
 b.timer=setInterval(()=>{b.left--;if(b.left<=0){clearInterval(b.timer);b.state='hide';b.msg='컵을 똑같이 놓아요. 다 놓으면 정답 확인'}render(b)},1000)}
 function reveal(b){if(b.state!=='hide')return;b.state='check';b.msg='맞았나요?';render(b,true)}
-function result(b,ok,who){if(ok){if(boards.duel)boards.sc[who]++;else b.score++;b.msg=(boards.duel?(who?'2팀 ':'1팀 '):'')+'성공! 다음 문제는 새로 섞어요';b.cls='good';b.state='idle';render(b)}
-else{b.miss++;b.msg='틀렸어요. 새 문제로 바뀌어요';b.cls='bad';b.state='wait';render(b);setTimeout(()=>start(b),1200)}}
+function result(b,ok){if(ok){SC[b.t.id]=(SC[b.t.id]||0)+1;b.msg='성공! 다음 문제는 새로 섞어요';b.cls='good';b.state='idle';render(b)}
+else{b.miss++;b.msg=boards.duel?'모두 실패. 새 문제로 바뀌어요':'틀렸어요. 새 문제로 바뀌어요';b.cls='bad';b.state='wait';render(b);setTimeout(()=>start(b),1200)}}
+function duelWin(b,id){if(b.state!=='check'||b.won.has(id))return;b.won.add(id);SC[id]=(SC[id]||0)+1;render(b)}
+function duelNext(b){const names=S.teams.filter(t=>b.won.has(t.id)).map(t=>t.name).join(', ');b.msg=names+' 성공! 다음 문제는 새로 섞어요';b.cls='good';b.state='idle';render(b)}
 function render(b,flip){const i=boards.indexOf(b),el=document.getElementById('t'+i);if(!el)return;
 const hid=b.state==='hide'||!b.prob,pr=b.prob||{lay:S.lay==='rand'?'row':S.lay,p:valid()?bag():['Y','B']};
-const head=boards.duel?`<div class="top"><h2>1팀</h2><span class="big score">${boards.sc[0]}</span><span style="width:20px"></span><span class="big score">${boards.sc[1]}</span><h2 style="margin:0 0 0 auto">2팀</h2></div>`
-:`<div class="top"><h2>${b.name}</h2><button class="mini" data-a="minus" aria-label="${b.name} 점수 1 빼기">−1</button><span class="big score" aria-live="polite">${b.score}</span></div>`;
-const acts=b.state==='check'?(boards.duel?`<button class="ok" data-a="win0">1팀 성공</button><button class="ok" data-a="win1">2팀 성공</button><button class="no wide" data-a="fail">둘 다 실패 · 새 문제</button>`:`<button class="ok" data-a="ok">성공</button><button class="no" data-a="fail">실패 · 새 문제</button>`)
+const esc=x=>x.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const head=boards.duel?`<div class="duelhead">${S.teams.map(t=>`<div class="chip" style="border-color:${tcol(t)}"><b>${esc(t.name)}</b><button class="mini" data-a="minus:${t.id}" aria-label="${esc(t.name)} 점수 1 빼기">−1</button><span class="big score">${SC[t.id]||0}</span></div>`).join('')}</div>`
+:`<div class="top"><span class="dot" style="background:${tcol(b.t)}"></span><h2>${esc(b.t.name)}</h2><button class="mini" data-a="minus:${b.t.id}" aria-label="${esc(b.t.name)} 점수 1 빼기">−1</button><span class="big score" aria-live="polite">${SC[b.t.id]||0}</span></div>`;
+const acts=b.state==='check'?(boards.duel?S.teams.map(t=>`<button class="ok" data-a="win:${t.id}" ${b.won.has(t.id)?'disabled':''}>${esc(t.name)} 성공${b.won.has(t.id)?' ✓':''}</button>`).join('')+(b.won.size?`<button class="go" data-a="next">다음으로</button>`:`<button class="no" data-a="fail">모두 실패 · 새 문제</button>`):`<button class="ok" data-a="ok">성공</button><button class="no" data-a="fail">실패 · 새 문제</button>`)
 :`<button class="go" data-a="start" ${b.state==='show'||b.state==='wait'?'disabled':''}>${b.round?'다음 문제':'시작'}</button><button data-a="reveal" ${b.state!=='hide'?'disabled':''}>정답 확인</button>`;
 el.innerHTML=`${head}<div class="board${flip?' flip':''}"><span class="lname">${LNAME[pr.lay]}</span>${layout(pr.lay,pr.p,hid)}${b.state==='show'?`<div class="count big">${b.left}</div>`:''}</div><div class="msg ${b.cls}" aria-live="polite">${b.msg}</div><div class="acts">${acts}</div><div class="meta"><span>${b.round}번째 문제 · 실패 ${b.miss}번</span><span>남은 새 문제 ${valid()?left().toLocaleString():'-'}</span></div>`;
 el.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>act(b,x.dataset.a))}
-function act(b,a){if(a==='start')start(b);else if(a==='reveal')reveal(b);else if(a==='ok')result(b,true);else if(a==='fail')result(b,false);else if(a==='win0')result(b,true,0);else if(a==='win1')result(b,true,1);else if(a==='minus'){b.score=Math.max(0,b.score-1);render(b)}}
+function act(b,a){const[k,v]=a.split(':');if(k==='start')start(b);else if(k==='reveal')reveal(b);else if(k==='ok')result(b,true);else if(k==='fail')result(b,false);else if(k==='win')duelWin(b,+v);else if(k==='next')duelNext(b);else if(k==='minus'){SC[v]=Math.max(0,(SC[v]||0)-1);boards.forEach(x=>render(x))}}
 document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();boards.forEach(b=>{if(k===b.keys[0]&&(b.state==='idle'))start(b);if(k===b.keys[1])reveal(b)})});
 document.getElementById('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){document.getElementById('fs').textContent='전체 화면 안 됨'}};
-drawOpts();drawSet();build();
+drawOpts();drawTeams();drawSet();build();
 }
 </script>
 <script>
